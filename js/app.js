@@ -198,7 +198,7 @@ function rowHtml(f, i) {
       <div class="m-col">
         <div class="origin">${esc(f.origin.name || '出発地不明')}<span class="from">発</span></div>
         <div class="fnos"><span class="fno">${esc(main || '')}</span>${shares.slice(0, 2).map(s => `<span class="fno sub">${esc(s)}</span>`).join('')}${shares.length > 2 ? `<span class="fno sub">ほか${shares.length - 2}</span>` : ''}</div>
-        <div class="meta">${esc(f.airline.name || '')}${f.terminal ? `　${esc(termShort(f))}` : ''}</div>
+        <div class="meta">${esc(f.airline.name || '')}${f.terminal ? `　${esc(termShort(f))}` : ''}${f.claim ? `<span class="claim">手荷物 ${esc(f.claim)}</span>` : ''}</div>
       </div>
       <div class="r-col">${delayBadge(f)}${pax}</div>
     </button>
@@ -208,6 +208,7 @@ function rowHtml(f, i) {
         ${f.latest ? `<dt>${f.latestKind === 'actual' ? '到着' : '見込み'}</dt><dd class="num">${esc(f.latest)}</dd>` : ''}
         ${f.status ? `<dt>状況</dt><dd>${esc(f.status.label)}</dd>` : ''}
         ${f.terminal || f.gate ? `<dt>到着場所</dt><dd>${esc(termFull(f))}${f.gate ? `　ゲート ${esc(f.gate)}` : ''}</dd>` : ''}
+        ${f.claim ? `<dt>手荷物</dt><dd>${esc(f.claim)}の受取場<span class="conf">目安</span></dd>` : ''}
         ${f.pax ? `<dt>推定人数</dt><dd>約 ${num(f.pax.estimate)} 人<span class="conf">${conf}</span><br><span class="num">${basis}</span>${f.pax.aircraft ? `　${esc(f.pax.aircraft)}` : ''}</dd>` : ''}
         ${shares.length ? `<dt>共同運航</dt><dd class="num">${shares.map(esc).join('　')}</dd>` : ''}
       </dl>

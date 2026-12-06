@@ -1,6 +1,6 @@
 // node test/core.test.mjs で実行
 import assert from 'node:assert/strict';
-import { normalize, delayOf, inWindow, buildResult, estimatePax, present, toMinutes, dataTime } from '../js/core.js';
+import { normalize, delayOf, inWindow, buildResult, estimatePax, present, toMinutes, dataTime, claimLabel } from '../js/core.js';
 
 // v4仕様に近い形
 const specStyle = {
@@ -129,6 +129,15 @@ const t3 = real('JL001', { 'odpt:originAirport': 'odpt.Airport:SFO', 'odpt:arriv
 const rb = buildResult([...mixed, t2, t3], { from: 1080, to: 1200, threshold: 15 });
 assert.deepEqual(rb.watchedBy, { T1: 2, T2: 1, T3: 1 }); assert.equal(rb.watched, 4);
 assert.equal(present(rb.flights.find(f => f.flightNumbers[0] === 'JL 514'), null).wing, '北');
+
+// 6-6. 第2ターミナルの "1,2,3" / "4,5,6" は搭乗口ではなく手荷物受取場の番号として扱う
+const nhT2 = normalize(real('NH100', { 'odpt:arrivalAirportTerminal': 'odpt.AirportTerminal:HND.Terminal2', 'odpt:arrivalGate': '1,2,3' }));
+assert.equal(nhT2.claim, '1〜3番'); assert.equal(nhT2.gate, null, '手荷物の番号はゲートとして出さない');
+assert.equal(normalize(real('NH102', { 'odpt:arrivalGate': '4,5,6' })).claim, '4〜6番');
+assert.equal(rj.claim, null, '番号がない便'); assert.equal(rj.gate, null);
+assert.equal(a.claim, null, '仕様の形のゲート番号はゲートのまま'); assert.equal(a.gate, '12');
+assert.equal(claimLabel('3,1,2'), '1〜3番'); assert.equal(claimLabel('1,4'), '1・4番'); assert.equal(claimLabel('5'), null); assert.equal(claimLabel(null), null);
+assert.equal(present(nhT2, null).claim, '1〜3番');
 
 // 7. データの作成時刻（dc:date の最新）を出す
 assert.equal(dataTime([{ 'dc:date': '2026-11-09T16:09:36+09:00' }, { 'dc:date': '2026-11-09T16:13:17+09:00' }, {}]), 16 * 60 + 13);

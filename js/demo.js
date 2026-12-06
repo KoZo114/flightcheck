@@ -35,7 +35,8 @@ export function demoRecords(fromMin, toMin, scope = 'all') {
         'odpt:flightStatus': `odpt.FlightStatus:${st}`,
         'odpt:departureAirport': `odpt.Airport:${org}`,
         'odpt:arrivalAirportTerminal': `odpt.AirportTerminal:HND.${term}`,
-        'odpt:arrivalGate': st === 'Cancelled' ? null : `odpt.AirportGate:HND.${term}.${10 + i * 3}`,
+        // 実データと同じく、第2ターミナルの国内線だけ手荷物受取場の番号が付く
+        'odpt:arrivalGate': st !== 'Cancelled' && term === 'Terminal2' ? (i % 2 ? '4,5,6' : '1,2,3') : null,
         'odpt:aircraftModel': ac,
         'odpt:scheduledArrivalTime': hm(sched),
         'odpt:estimatedArrivalTime': delay == null ? null : hm(sched + delay),

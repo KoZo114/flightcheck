@@ -62,6 +62,17 @@ function wingLabel(raw) {
   return null;
 }
 
+// 実データの odpt:arrivalGate は ANA の第2ターミナル国内線だけに "1,2,3" / "4,5,6" のような値で届く。
+// 搭乗口ではなく、2か所ある手荷物受取場の台の番号と考えられるので「1〜3番」の形にする
+export function claimLabel(raw) {
+  const s = String(raw ?? '');
+  if (!s.includes(',')) return null;
+  const ns = [...new Set(s.split(',').map(x => parseInt(x, 10)).filter(Number.isFinite))].sort((a, b) => a - b);
+  if (!ns.length) return null;
+  const run = ns.length > 1 && ns.every((n, i) => i === 0 || n === ns[i - 1] + 1);
+  return run ? `${ns[0]}〜${ns[ns.length - 1]}番` : `${ns.join('・')}番`;
+}
+
 // ODPT のレコード1件を扱いやすい形にそろえる（仕様と実データの揺れを吸収）
 export function normalize(r) {
   const nums = [].concat(first(r['odpt:flightNumber'], r['odpt:flightNumbers'], []) || []).filter(Boolean);
@@ -74,7 +85,9 @@ export function normalize(r) {
   const scheduled = toMinutes(first(r['odpt:scheduledArrivalTime'], r['odpt:scheduledTime']));
   const estimated = toMinutes(first(r['odpt:estimatedArrivalTime'], r['odpt:estimatedTime']));
   const actual = toMinutes(first(r['odpt:actualArrivalTime'], r['odpt:actualTime']));
-  const gate = strip(first(r['odpt:arrivalGate'], r['odpt:gate']), /^.*\./);
+  const gateRaw = first(r['odpt:arrivalGate'], r['odpt:gate']);
+  const claim = claimLabel(gateRaw);
+  const gate = claim ? null : strip(gateRaw, /^.*\./);
   const terminalRaw = first(r['odpt:arrivalAirportTerminal'], r['odpt:terminal']);
   return {
     id: first(r['owl:sameAs'], r['@id'], `${flightNumbers[0]}-${scheduled}`),
@@ -85,6 +98,7 @@ export function normalize(r) {
     terminal: terminalLabel(terminalRaw),
     wing: wingLabel(terminalRaw),
     gate: gate || null,
+    claim,
     status: status ? { code: status, label: STATUS_JA[status] || status } : (summary?.ja ? { code: null, label: summary.ja } : null),
     delayNotice: /Delay/i.test(summary?.en || ''),
     aircraftRaw: first(r['odpt:aircraftModel'], r['odpt:aircraftType'], null),
@@ -182,6 +196,7 @@ export function present(f, pax) {
     terminal: f.terminal,
     wing: f.wing,
     gate: f.gate,
+    claim: f.claim,
     status: f.status,
     scheduled: fmt(f.scheduled),
     latest: fmt(f.latest),
